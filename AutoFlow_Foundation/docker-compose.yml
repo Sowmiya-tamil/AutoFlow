@@ -1,0 +1,20 @@
+services:
+  autoflow:
+    build: .
+    container_name: autoflow-app
+    ports:
+      - "5000:5000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      FLASK_CONFIG: production
+      DATABASE_URL: sqlite:////app/instance/autoflow.db
+      SOCKETIO_ASYNC_MODE: threading
+      SOCKETIO_CORS_ALLOWED_ORIGINS: "*"
+    volumes:
+      - autoflow_instance:/app/instance
+    restart: unless-stopped
+
+volumes:
+  autoflow_instance:
