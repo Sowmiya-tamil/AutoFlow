@@ -1,0 +1,117 @@
+{% extends "dashboard/app_layout.html" %}
+{% block title %}Analytics – AutoFlow{% endblock %}
+{% block page_title %}Multi-Branch Analytics{% endblock %}
+{% block page_subtitle %}Revenue trends, payment breakdowns, and branch performance{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="af-card h-100"><div class="af-card-body">
+      <div class="af-kpi-label">Invoices</div>
+      <div id="anInvoices" class="af-kpi-value">—</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="af-card h-100"><div class="af-card-body">
+      <div class="af-kpi-label">Invoiced</div>
+      <div id="anInvoiced" class="af-kpi-value" style="font-size:1.3rem;">—</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="af-card h-100"><div class="af-card-body">
+      <div class="af-kpi-label">Collected</div>
+      <div id="anCollected" class="af-kpi-value text-success" style="font-size:1.3rem;">—</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="af-card h-100"><div class="af-card-body">
+      <div class="af-kpi-label">Outstanding</div>
+      <div id="anOutstanding" class="af-kpi-value text-danger" style="font-size:1.3rem;">—</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="af-card h-100"><div class="af-card-body">
+      <div class="af-kpi-label">Pending Payments</div>
+      <div id="anPending" class="af-kpi-value">—</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="af-card h-100"><div class="af-card-body">
+      <div class="af-kpi-label">Completed Services</div>
+      <div id="anCompleted" class="af-kpi-value">—</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="af-card h-100">
+      <div class="af-card-header">
+        <h2 class="h6 mb-0 fw-semibold">Revenue Trend</h2>
+        <select id="trendPeriod" class="form-select form-select-sm" style="width:auto;">
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </div>
+      <div class="af-card-body">
+        <canvas id="revenueChart" height="110"></canvas>
+        <div id="revenueEmpty" class="af-empty d-none small">No completed payments in this period yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="af-card h-100">
+      <div class="af-card-header">
+        <h2 class="h6 mb-0 fw-semibold">Payment Methods</h2>
+      </div>
+      <div class="af-card-body">
+        <canvas id="methodsChart" height="190"></canvas>
+        <div id="methodsEmpty" class="af-empty d-none small">No payment records yet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="af-card">
+      <div class="af-card-header">
+        <h2 class="h6 mb-0 fw-semibold">Branch Performance Comparison</h2>
+      </div>
+      <div class="table-responsive">
+        <table class="table af-table mb-0">
+          <thead>
+            <tr>
+              <th>Branch</th>
+              <th class="text-end">Invoices</th>
+              <th class="text-end">Revenue</th>
+              <th class="text-end">Collected</th>
+              <th class="text-end">Outstanding</th>
+              <th class="text-end">Completed Jobs</th>
+            </tr>
+          </thead>
+          <tbody id="branchAnalyticsBody">
+            <tr><td colspan="6" class="text-center text-muted py-4">Loading branch metrics...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="af-card h-100">
+      <div class="af-card-header">
+        <h2 class="h6 mb-0 fw-semibold">Service Metrics</h2>
+      </div>
+      <div id="serviceMetricsBody" class="af-card-body small text-muted">Loading...</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('dashboard.static', filename='js/analytics.js') }}"></script>
+{% endblock %}

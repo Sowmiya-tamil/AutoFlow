@@ -1,0 +1,96 @@
+{% extends "dashboard/app_layout.html" %}
+{% block title %}Live Service Board – AutoFlow{% endblock %}
+{% block page_title %}Live Service Board{% endblock %}
+{% block page_subtitle %}Real-time Kanban workflow synchronized via Socket.IO{% endblock %}
+
+{% block content %}
+<div class="af-card mb-3">
+  <div class="af-card-body py-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small fw-medium mb-1">Search</label>
+        <input
+          type="search"
+          id="boardSearch"
+          class="form-control form-control-sm"
+          placeholder="Job #, customer, or registration..."
+        />
+      </div>
+      <div class="col-6 col-md-2" id="boardBranchWrap">
+        <label class="form-label small fw-medium mb-1">Branch</label>
+        <select id="boardBranchFilter" class="form-select form-select-sm">
+          <option value="">All Branches</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-medium mb-1">Priority</label>
+        <select id="boardPriorityFilter" class="form-select form-select-sm">
+          <option value="">All Priorities</option>
+          <option value="low">Low</option>
+          <option value="normal">Normal</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-medium mb-1">Status</label>
+        <select id="boardStatusFilter" class="form-select form-select-sm">
+          <option value="">All Columns</option>
+          <option value="received">Received</option>
+          <option value="in_progress">In Progress</option>
+          <option value="ready_for_delivery">Ready for Delivery</option>
+          <option value="delivered">Delivered</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2 d-flex gap-2">
+        <button id="boardRefreshBtn" class="btn btn-sm btn-outline-secondary w-100">
+          Refresh
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="boardLoading" class="text-center py-5 text-muted">
+  <div class="spinner-border spinner-border-sm me-2"></div>
+  Loading live service board...
+</div>
+
+<div id="boardGrid" class="af-board-grid d-none">
+  <div class="af-kanban-col" data-col="received">
+    <div class="af-kanban-header">
+      <span>Received</span>
+      <span class="badge bg-secondary-subtle text-secondary" id="count-received">0</span>
+    </div>
+    <div class="af-kanban-body" id="col-received"></div>
+  </div>
+
+  <div class="af-kanban-col" data-col="in_progress">
+    <div class="af-kanban-header">
+      <span>In Progress</span>
+      <span class="badge bg-warning-subtle text-warning" id="count-in_progress">0</span>
+    </div>
+    <div class="af-kanban-body" id="col-in_progress"></div>
+  </div>
+
+  <div class="af-kanban-col" data-col="ready_for_delivery">
+    <div class="af-kanban-header">
+      <span>Ready for Delivery</span>
+      <span class="badge bg-info-subtle text-primary" id="count-ready_for_delivery">0</span>
+    </div>
+    <div class="af-kanban-body" id="col-ready_for_delivery"></div>
+  </div>
+
+  <div class="af-kanban-col" data-col="delivered">
+    <div class="af-kanban-header">
+      <span>Delivered</span>
+      <span class="badge bg-success-subtle text-success" id="count-delivered">0</span>
+    </div>
+    <div class="af-kanban-body" id="col-delivered"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('dashboard.static', filename='js/live_board.js') }}"></script>
+{% endblock %}

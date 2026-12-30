@@ -1,0 +1,164 @@
+{% extends "dashboard/app_layout.html" %}
+{% block title %}Billing – AutoFlow{% endblock %}
+{% block page_title %}Billing &amp; Payments{% endblock %}
+{% block page_subtitle %}Generate invoices, track outstanding balances, and record payments{% endblock %}
+
+{% block content %}
+<div class="af-card mb-3">
+  <div class="af-card-body py-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small fw-medium mb-1">Search</label>
+        <input type="search" id="invSearch" class="form-control form-control-sm" placeholder="Invoice #, job #, customer..." />
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-medium mb-1">Status</label>
+        <select id="invStatusFilter" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          <option value="issued">Issued</option>
+          <option value="partially_paid">Partially Paid</option>
+          <option value="paid">Paid</option>
+          <option value="void">Void</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2" id="invBranchWrap">
+        <label class="form-label small fw-medium mb-1">Branch</label>
+        <select id="invBranchFilter" class="form-select form-select-sm">
+          <option value="">All Branches</option>
+        </select>
+      </div>
+      <div class="col-md-4 d-flex justify-content-md-end gap-2">
+        <button id="invFilterBtn" class="btn btn-sm btn-outline-secondary">Apply</button>
+        <button
+          id="invNewBtn"
+          class="btn btn-sm btn-primary"
+          data-roles="admin,branch_manager,cashier,service_advisor"
+        >
+          + Generate Invoice
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="af-card">
+  <div class="table-responsive">
+    <table class="table af-table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Job #</th>
+          <th>Customer</th>
+          <th>Branch</th>
+          <th class="text-end">Total</th>
+          <th class="text-end">Paid</th>
+          <th class="text-end">Balance</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="invTableBody">
+        <tr><td colspan="9" class="text-center text-muted py-4">Loading invoices...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Generate Invoice Modal -->
+<div class="modal fade" id="invCreateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form id="invCreateForm" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title h6 fw-semibold">Generate Invoice from Job Card</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="invCreateError" class="alert alert-danger py-2 small d-none"></div>
+        <div class="mb-3">
+          <label class="form-label small fw-medium">Job Card *</label>
+          <select id="invJobCardId" class="form-select" required></select>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-medium">Discount Amount</label>
+            <input type="number" step="0.01" min="0" id="invDiscount" class="form-control" value="0.00" />
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-medium">Tax Rate (%) — optional</label>
+            <input type="number" step="0.01" min="0" max="100" id="invTaxRate" class="form-control" placeholder="Default" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Generate</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Invoice Detail & Payment Modal -->
+<div class="modal fade" id="invDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 id="invDetailTitle" class="modal-title h6 fw-semibold">Invoice Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="invDetailError" class="alert alert-danger py-2 small d-none"></div>
+        <div id="invDetailSummary" class="mb-3"></div>
+        <div class="table-responsive mb-3">
+          <table class="table table-sm af-table mb-0">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Description</th>
+                <th class="text-end">Qty</th>
+                <th class="text-end">Unit Price</th>
+                <th class="text-end">Total</th>
+              </tr>
+            </thead>
+            <tbody id="invDetailItems"></tbody>
+          </table>
+        </div>
+        <div id="invTotalsBox" class="p-3 bg-light border rounded mb-3 small"></div>
+
+        <div id="payFormWrap" class="border-top pt-3 mb-3 d-none">
+          <h6 class="small fw-semibold text-uppercase text-muted mb-2">Record Payment</h6>
+          <form id="payForm" class="row g-2 align-items-end">
+            <input type="hidden" id="payInvoiceId" />
+            <div class="col-md-4">
+              <label class="form-label small mb-1">Amount *</label>
+              <input type="number" step="0.01" min="0.01" id="payAmount" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-1">Method *</label>
+              <select id="payMethod" class="form-select form-select-sm">
+                <option value="cash">Cash</option>
+                <option value="card">Card</option>
+                <option value="upi">UPI</option>
+                <option value="bank_transfer">Bank Transfer</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-1">Reference (optional)</label>
+              <input type="text" id="payRef" class="form-control form-control-sm" placeholder="Auto-generated" />
+            </div>
+            <div class="col-md-2">
+              <button type="submit" class="btn btn-sm btn-primary w-100">Record</button>
+            </div>
+          </form>
+        </div>
+
+        <h6 class="small fw-semibold text-uppercase text-muted mb-2">Payment History</h6>
+        <div id="invPaymentsList" class="small text-muted">No payments recorded yet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('dashboard.static', filename='js/billing.js') }}"></script>
+{% endblock %}

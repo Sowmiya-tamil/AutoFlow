@@ -1,0 +1,130 @@
+{% extends "dashboard/app_layout.html" %}
+{% block title %}Overview – AutoFlow{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block page_subtitle %}Live workshop activity and status distribution{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl">
+    <div class="af-card h-100">
+      <div class="af-card-body d-flex justify-content-between align-items-start">
+        <div>
+          <div class="af-kpi-label mb-1">Active Job Cards</div>
+          <div id="kpiActive" class="af-kpi-value">—</div>
+        </div>
+        <span class="af-kpi-icon bg-primary-subtle text-primary">
+          <i data-lucide="clipboard-list"></i>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl">
+    <div class="af-card h-100">
+      <div class="af-card-body d-flex justify-content-between align-items-start">
+        <div>
+          <div class="af-kpi-label mb-1">Received Today</div>
+          <div id="kpiReceivedToday" class="af-kpi-value">—</div>
+        </div>
+        <span class="af-kpi-icon bg-secondary-subtle text-secondary">
+          <i data-lucide="inbox"></i>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl">
+    <div class="af-card h-100">
+      <div class="af-card-body d-flex justify-content-between align-items-start">
+        <div>
+          <div class="af-kpi-label mb-1">In Service</div>
+          <div id="kpiInService" class="af-kpi-value">—</div>
+        </div>
+        <span class="af-kpi-icon bg-warning-subtle text-warning">
+          <i data-lucide="wrench"></i>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-6 col-xl">
+    <div class="af-card h-100">
+      <div class="af-card-body d-flex justify-content-between align-items-start">
+        <div>
+          <div class="af-kpi-label mb-1">Ready for Delivery</div>
+          <div id="kpiReady" class="af-kpi-value">—</div>
+        </div>
+        <span class="af-kpi-icon bg-info-subtle text-primary">
+          <i data-lucide="check-circle-2"></i>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-6 col-xl">
+    <div class="af-card h-100">
+      <div class="af-card-body d-flex justify-content-between align-items-start">
+        <div>
+          <div class="af-kpi-label mb-1">Delivered</div>
+          <div id="kpiDelivered" class="af-kpi-value">—</div>
+        </div>
+        <span class="af-kpi-icon bg-success-subtle text-success">
+          <i data-lucide="car-front"></i>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="af-card h-100">
+      <div class="af-card-header">
+        <h2 class="h6 mb-0 fw-semibold">Recent Job Card Activity</h2>
+        <a href="{{ url_for('dashboard.job_cards') }}" class="btn btn-sm btn-outline-primary">
+          View All
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table af-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Job #</th>
+              <th>Customer</th>
+              <th>Vehicle</th>
+              <th>Status</th>
+              <th>Priority</th>
+              <th>Updated</th>
+            </tr>
+          </thead>
+          <tbody id="recentJobsBody">
+            <tr>
+              <td colspan="6" class="text-center text-muted py-4">Loading recent activity...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4 d-flex flex-column gap-3">
+    <div class="af-card">
+      <div class="af-card-header">
+        <h2 class="h6 mb-0 fw-semibold">Service Status Distribution</h2>
+      </div>
+      <div id="statusDistribution" class="af-card-body">
+        <div class="text-muted small text-center py-3">Loading distribution...</div>
+      </div>
+    </div>
+
+    <div class="af-card">
+      <div class="af-card-header">
+        <h2 class="h6 mb-0 fw-semibold">Branch Information</h2>
+      </div>
+      <div id="branchInfoBody" class="af-card-body">
+        <div class="text-muted small">Loading branch details...</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('dashboard.static', filename='js/overview.js') }}"></script>
+{% endblock %}

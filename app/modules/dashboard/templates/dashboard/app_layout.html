@@ -1,0 +1,191 @@
+{% extends "layouts/base.html" %}
+{% block body %}
+<div class="af-shell">
+  <div id="afSidebarBackdrop" class="af-sidebar-backdrop"></div>
+
+  <aside id="afSidebar" class="af-sidebar" aria-label="Primary navigation">
+    <a class="af-brand" href="{{ url_for('dashboard.overview') }}">
+      <span class="af-brand-mark">
+        <i data-lucide="car"></i>
+      </span>
+      <span>AutoFlow</span>
+    </a>
+
+    <nav class="af-nav">
+      <div class="af-nav-section">Operations</div>
+      <a
+        class="af-nav-link {% if active_page == 'overview' %}active{% endif %}"
+        href="{{ url_for('dashboard.overview') }}"
+      >
+        <i data-lucide="layout-dashboard"></i>
+        <span>Overview</span>
+      </a>
+      <a
+        class="af-nav-link {% if active_page == 'board' %}active{% endif %}"
+        href="{{ url_for('dashboard.board') }}"
+      >
+        <i data-lucide="kanban"></i>
+        <span>Service Board</span>
+      </a>
+      <a
+        class="af-nav-link {% if active_page == 'job_cards' %}active{% endif %}"
+        href="{{ url_for('dashboard.job_cards') }}"
+      >
+        <i data-lucide="clipboard-list"></i>
+        <span>Job Cards</span>
+      </a>
+      <a
+        class="af-nav-link {% if active_page == 'customers' %}active{% endif %}"
+        href="{{ url_for('dashboard.customers') }}"
+        data-roles="admin,branch_manager,service_advisor,cashier"
+      >
+        <i data-lucide="users"></i>
+        <span>Customers</span>
+      </a>
+      <a
+        class="af-nav-link {% if active_page == 'vehicles' %}active{% endif %}"
+        href="{{ url_for('dashboard.vehicles') }}"
+      >
+        <i data-lucide="car-front"></i>
+        <span>Vehicles</span>
+      </a>
+
+      <div class="af-nav-section">Finance &amp; Insights</div>
+      <a
+        class="af-nav-link {% if active_page == 'billing' %}active{% endif %}"
+        href="{{ url_for('dashboard.billing') }}"
+        data-roles="admin,branch_manager,service_advisor,cashier"
+      >
+        <i data-lucide="receipt"></i>
+        <span>Billing</span>
+      </a>
+      <a
+        class="af-nav-link {% if active_page == 'analytics' %}active{% endif %}"
+        href="{{ url_for('dashboard.analytics') }}"
+        data-roles="admin,branch_manager"
+      >
+        <i data-lucide="bar-chart-3"></i>
+        <span>Analytics</span>
+      </a>
+
+      <div class="af-nav-section" data-roles="admin,branch_manager">Administration</div>
+      <a
+        class="af-nav-link {% if active_page == 'users' %}active{% endif %}"
+        href="{{ url_for('dashboard.users') }}"
+        data-roles="admin,branch_manager"
+      >
+        <i data-lucide="shield-check"></i>
+        <span>User Management</span>
+      </a>
+    </nav>
+
+    <div class="af-sidebar-footer">
+      <button
+        id="afLogoutBtn"
+        type="button"
+        class="af-nav-link w-100 border-0 bg-transparent text-start"
+      >
+        <i data-lucide="log-out"></i>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="af-main">
+    <header class="af-topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button
+          id="afSidebarToggle"
+          type="button"
+          class="btn btn-sm btn-outline-secondary d-lg-none"
+          aria-label="Toggle navigation"
+        >
+          <i data-lucide="menu" style="width:18px;height:18px;"></i>
+        </button>
+        <div>
+          <h1 class="h6 mb-0 fw-semibold">{% block page_title %}Overview{% endblock %}</h1>
+          <div class="small text-muted d-none d-sm-block">
+            {% block page_subtitle %}Live Vehicle Service Management{% endblock %}
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 gap-md-3">
+        <span id="afBranchBadge" class="badge bg-light text-dark border d-none d-sm-inline-flex align-items-center gap-1 py-2 px-2">
+          <i data-lucide="building-2" style="width:14px;height:14px;"></i>
+          <span id="afBranchName">Loading...</span>
+        </span>
+
+        <span id="afLivePill" class="af-live-pill disconnected" title="Real-time connection status">
+          <span class="af-live-dot"></span>
+          <span id="afLiveText" class="d-none d-md-inline">Offline</span>
+        </span>
+
+        <div class="dropdown">
+          <button
+            class="btn btn-sm btn-light border position-relative"
+            type="button"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+            aria-label="Notifications"
+          >
+            <i data-lucide="bell" style="width:16px;height:16px;"></i>
+            <span
+              id="afNotifDot"
+              class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle d-none"
+            ></span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end shadow-sm p-0" style="width: 300px;">
+            <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+              <span class="fw-semibold small">Live Notifications</span>
+              <button id="afClearNotifs" class="btn btn-link btn-sm p-0 text-decoration-none">Clear</button>
+            </div>
+            <div id="afNotifList" style="max-height: 260px; overflow-y: auto;">
+              <div class="p-3 text-center text-muted small">No recent events.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dropdown">
+          <button
+            class="btn btn-sm btn-light border dropdown-toggle d-flex align-items-center gap-2"
+            type="button"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+          >
+            <span
+              id="afUserAvatar"
+              class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-semibold"
+              style="width:24px;height:24px;font-size:0.72rem;"
+            >
+              --
+            </span>
+            <span id="afUserName" class="d-none d-md-inline small fw-medium">Account</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+            <li class="px-3 py-2 border-bottom">
+              <div id="afMenuUserName" class="fw-semibold small">—</div>
+              <div id="afMenuUserRole" class="text-muted" style="font-size:0.75rem;">—</div>
+            </li>
+            <li>
+              <button id="afMenuLogoutBtn" type="button" class="dropdown-item text-danger small">
+                Sign out
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <main class="af-content">
+      <div id="afPageAlert" class="d-none mb-3"></div>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('dashboard.static', filename='js/app_shell.js') }}"></script>
+{% block page_js %}{% endblock %}
+{% endblock %}
