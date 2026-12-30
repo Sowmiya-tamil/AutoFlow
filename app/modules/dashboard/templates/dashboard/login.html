@@ -1,0 +1,69 @@
+{% extends "layouts/base.html" %}
+{% block title %}Sign In – AutoFlow{% endblock %}
+{% block body %}
+<div class="af-login-wrapper">
+  <div class="af-login-card">
+    <div class="d-flex align-items-center gap-2 mb-4">
+      <span class="af-brand-mark">
+        <i data-lucide="car"></i>
+      </span>
+      <div>
+        <div class="fw-bold fs-5 lh-1">AutoFlow</div>
+        <div class="text-muted small">Vehicle Service Management</div>
+      </div>
+    </div>
+
+    <h1 class="h5 fw-semibold mb-1">Sign in to your workspace</h1>
+    <p class="text-muted small mb-4">Enter your staff credentials to continue.</p>
+
+    <div id="loginError" class="alert alert-danger py-2 small d-none" role="alert"></div>
+
+    <form id="loginForm" novalidate>
+      <div class="mb-3">
+        <label for="loginEmail" class="form-label small fw-medium">Email address</label>
+        <input
+          type="email"
+          class="form-control"
+          id="loginEmail"
+          placeholder="you@autoflow.local"
+          autocomplete="email"
+          required
+        />
+        <div class="invalid-feedback">Please enter a valid email address.</div>
+      </div>
+
+      <div class="mb-4">
+        <label for="loginPassword" class="form-label small fw-medium">Password</label>
+        <div class="input-group">
+          <input
+            type="password"
+            class="form-control"
+            id="loginPassword"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+          />
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            id="togglePasswordBtn"
+            aria-label="Show password"
+          >
+            <i data-lucide="eye" style="width:16px;height:16px;"></i>
+          </button>
+          <div class="invalid-feedback">Please enter your password.</div>
+        </div>
+      </div>
+
+      <button type="submit" id="loginSubmitBtn" class="btn btn-primary w-100 fw-medium py-2">
+        <span id="loginSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+        <span id="loginBtnText">Sign In</span>
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('dashboard.static', filename='js/login.js') }}"></script>
+{% endblock %}
