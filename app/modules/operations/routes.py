@@ -251,6 +251,16 @@ def update_job_card(job_card_id: int):
     )
 
 
+@operations_bp.delete("/job-cards/<int:job_card_id>")
+@role_required(RoleName.ADMIN, RoleName.BRANCH_MANAGER)
+def delete_job_card(job_card_id: int):
+    deleted = services.delete_job_card(current_user, job_card_id)
+    return success_response(
+        data=deleted,
+        message=f"Job card '{deleted['job_number']}' deleted successfully.",
+    )
+
+
 # ---------------------------------------------------------------------------
 # Job Card Items
 # ---------------------------------------------------------------------------

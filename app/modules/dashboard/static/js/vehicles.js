@@ -3,11 +3,60 @@
   const user = await window.AutoFlowUI.ready();
   if (!user) return;
 
-  const { escapeHtml, formatLabel, showAlert, showToast } = window.AutoFlowUI;
+  const { escapeHtml, formatLabel, showAlert, showToast, refreshIcons } = window.AutoFlowUI;
   const vehModal = new bootstrap.Modal(document.getElementById("vehModal"));
   const detailModal = new bootstrap.Modal(document.getElementById("vehDetailModal"));
+  const deleteModalEl = document.getElementById("vehDeleteModal");
+  const deleteModal = new bootstrap.Modal(deleteModalEl);
+  const deleteConfirmBtn = document.getElementById("vehDeleteConfirmBtn");
+  const deleteCancelBtn = document.getElementById("vehDeleteCancelBtn");
+  const deleteNameEl = document.getElementById("vehDeleteName");
   const canWrite = window.AutoFlowUI.hasRole("admin", "branch_manager", "service_advisor");
   const canDelete = window.AutoFlowUI.hasRole("admin", "branch_manager");
+
+  let pendingDelete = null;
+  let isDeleting = false;
+
+  function openDeleteConfirm(id, label) {
+    if (isDeleting) return;
+    pendingDelete = { id, label };
+    deleteNameEl.textContent = label;
+    deleteConfirmBtn.disabled = false;
+    deleteCancelBtn.disabled = false;
+    deleteConfirmBtn.querySelector("span").textContent = "Confirm Delete";
+    deleteModal.show();
+  }
+
+  deleteModalEl.addEventListener("hidden.bs.modal", () => {
+    if (!isDeleting) pendingDelete = null;
+  });
+
+  deleteConfirmBtn.addEventListener("click", async () => {
+    if (!pendingDelete || isDeleting) return;
+    isDeleting = true;
+    deleteConfirmBtn.disabled = true;
+    deleteCancelBtn.disabled = true;
+    deleteConfirmBtn.querySelector("span").textContent = "Deleting...";
+    const target = pendingDelete;
+    try {
+      const res = await window.AutoFlowAPI.delete(`/vehicles/${target.id}`);
+      const msg = res.message || `Vehicle '${target.label}' deleted successfully.`;
+      deleteModal.hide();
+      pendingDelete = null;
+      showAlert(msg, "success");
+      showToast("Vehicle Deleted", msg, "success");
+      await loadVehicles();
+    } catch (err) {
+      deleteModal.hide();
+      pendingDelete = null;
+      showAlert(err.message || "Could not delete vehicle.", "danger");
+    } finally {
+      isDeleting = false;
+      deleteConfirmBtn.disabled = false;
+      deleteCancelBtn.disabled = false;
+      deleteConfirmBtn.querySelector("span").textContent = "Confirm Delete";
+    }
+  });
 
   async function loadCustomerOptions() {
     if (!canWrite) return;
@@ -44,11 +93,13 @@
             <td class="text-end text-nowrap">
               <button class="btn btn-sm btn-outline-secondary py-0 px-2 js-view" data-id="${v.id}">View</button>
               ${canWrite ? `<button class="btn btn-sm btn-outline-primary py-0 px-2 ms-1 js-edit" data-id="${v.id}">Edit</button>` : ""}
-              ${canDelete ? `<button class="btn btn-sm btn-outline-danger py-0 px-2 ms-1 js-del" data-id="${v.id}">Delete</button>` : ""}
+              ${canDelete ? `<button class="btn btn-sm btn-outline-danger py-0 px-2 ms-1 d-inline-flex align-items-center gap-1 js-del" data-id="${v.id}" data-label="${escapeHtml(`${v.registration_no} — ${v.make} ${v.model}`)}"><i data-lucide="trash-2" style="width:13px;height:13px;"></i><span>Delete</span></button>` : ""}
             </td>
           </tr>`
         )
         .join("");
+
+      refreshIcons();
 
       document.querySelectorAll(".js-view").forEach((btn) =>
         btn.addEventListener("click", async () => {
@@ -90,15 +141,7 @@
       );
 
       document.querySelectorAll(".js-del").forEach((btn) =>
-        btn.addEventListener("click", async () => {
-          try {
-            await window.AutoFlowAPI.delete(`/vehicles/${btn.dataset.id}`);
-            showToast("Vehicle Deleted", "Vehicle soft-deleted successfully.", "secondary");
-            loadVehicles();
-          } catch (err) {
-            showAlert(err.message || "Could not delete vehicle.");
-          }
-        })
+        btn.addEventListener("click", () => openDeleteConfirm(btn.dataset.id, btn.dataset.label))
       );
     } catch (err) {
       showAlert(err.message || "Failed to load vehicles.");
