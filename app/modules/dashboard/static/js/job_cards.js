@@ -3,8 +3,59 @@
   const user = await window.AutoFlowUI.ready();
   if (!user) return;
 
-  const { escapeHtml, formatDate, formatCurrency, statusBadge, priorityBadge, showAlert, showToast } =
+  const { escapeHtml, formatDate, formatCurrency, statusBadge, priorityBadge, showAlert, showToast, refreshIcons } =
     window.AutoFlowUI;
+
+  const canDelete = window.AutoFlowUI.hasRole("admin", "branch_manager");
+  const deleteModalEl = document.getElementById("jcDeleteModal");
+  const deleteModal = new bootstrap.Modal(deleteModalEl);
+  const deleteConfirmBtn = document.getElementById("jcDeleteConfirmBtn");
+  const deleteCancelBtn = document.getElementById("jcDeleteCancelBtn");
+  const deleteNameEl = document.getElementById("jcDeleteName");
+
+  let pendingDelete = null;
+  let isDeleting = false;
+
+  function openDeleteConfirm(id, label) {
+    if (isDeleting) return;
+    pendingDelete = { id, label };
+    deleteNameEl.textContent = label;
+    deleteConfirmBtn.disabled = false;
+    deleteCancelBtn.disabled = false;
+    deleteConfirmBtn.querySelector("span").textContent = "Confirm Delete";
+    deleteModal.show();
+  }
+
+  deleteModalEl.addEventListener("hidden.bs.modal", () => {
+    if (!isDeleting) pendingDelete = null;
+  });
+
+  deleteConfirmBtn.addEventListener("click", async () => {
+    if (!pendingDelete || isDeleting) return;
+    isDeleting = true;
+    deleteConfirmBtn.disabled = true;
+    deleteCancelBtn.disabled = true;
+    deleteConfirmBtn.querySelector("span").textContent = "Deleting...";
+    const target = pendingDelete;
+    try {
+      const res = await window.AutoFlowAPI.delete(`/job-cards/${target.id}`);
+      const msg = res.message || `Job card '${target.label}' deleted successfully.`;
+      deleteModal.hide();
+      pendingDelete = null;
+      showAlert(msg, "success");
+      showToast("Job Card Deleted", msg, "success");
+      await loadJobCards();
+    } catch (err) {
+      deleteModal.hide();
+      pendingDelete = null;
+      showAlert(err.message || "Could not delete job card.", "danger");
+    } finally {
+      isDeleting = false;
+      deleteConfirmBtn.disabled = false;
+      deleteCancelBtn.disabled = false;
+      deleteConfirmBtn.querySelector("span").textContent = "Confirm Delete";
+    }
+  });
 
   let allCustomers = [];
   let allVehicles = [];
@@ -23,7 +74,7 @@
       const rows = res.data || [];
       const tbody = document.getElementById("jcTableBody");
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="af-empty">No job cards match your filters.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="af-empty">No job cards match your filters.</td></tr>`;
         return;
       }
       tbody.innerHTML = rows
@@ -45,9 +96,19 @@
             <td>${priorityBadge(jc.priority)}</td>
             <td class="small text-muted">${formatDate(jc.estimated_completion)}</td>
             <td class="text-end fw-medium small">${formatCurrency(jc.items_subtotal)}</td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-outline-secondary py-0 px-2" href="/job-cards/${jc.id}">View</a>
+              ${canDelete ? `<button class="btn btn-sm btn-outline-danger py-0 px-2 ms-1 d-inline-flex align-items-center gap-1 js-del-jc" data-id="${jc.id}" data-label="${escapeHtml(`${jc.job_number}${jc.customer?.full_name ? ` — ${jc.customer.full_name}` : ""}`)}"><i data-lucide="trash-2" style="width:13px;height:13px;"></i><span>Delete</span></button>` : ""}
+            </td>
           </tr>`
         )
         .join("");
+
+      refreshIcons();
+
+      document.querySelectorAll(".js-del-jc").forEach((btn) =>
+        btn.addEventListener("click", () => openDeleteConfirm(btn.dataset.id, btn.dataset.label))
+      );
     } catch (err) {
       showAlert(err.message || "Failed to load job cards.");
     }

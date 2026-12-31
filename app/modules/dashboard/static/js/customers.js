@@ -3,11 +3,60 @@
   const user = await window.AutoFlowUI.ready();
   if (!user) return;
 
-  const { escapeHtml, formatDate, showAlert, showToast } = window.AutoFlowUI;
+  const { escapeHtml, formatDate, showAlert, showToast, refreshIcons } = window.AutoFlowUI;
   const custModal = new bootstrap.Modal(document.getElementById("custModal"));
   const detailModal = new bootstrap.Modal(document.getElementById("custDetailModal"));
+  const deleteModalEl = document.getElementById("custDeleteModal");
+  const deleteModal = new bootstrap.Modal(deleteModalEl);
+  const deleteConfirmBtn = document.getElementById("custDeleteConfirmBtn");
+  const deleteCancelBtn = document.getElementById("custDeleteCancelBtn");
+  const deleteNameEl = document.getElementById("custDeleteName");
   const canWrite = window.AutoFlowUI.hasRole("admin", "branch_manager", "service_advisor");
   const canDelete = window.AutoFlowUI.hasRole("admin", "branch_manager");
+
+  let pendingDelete = null;
+  let isDeleting = false;
+
+  function openDeleteConfirm(id, label) {
+    if (isDeleting) return;
+    pendingDelete = { id, label };
+    deleteNameEl.textContent = label;
+    deleteConfirmBtn.disabled = false;
+    deleteCancelBtn.disabled = false;
+    deleteConfirmBtn.querySelector("span").textContent = "Confirm Delete";
+    deleteModal.show();
+  }
+
+  deleteModalEl.addEventListener("hidden.bs.modal", () => {
+    if (!isDeleting) pendingDelete = null;
+  });
+
+  deleteConfirmBtn.addEventListener("click", async () => {
+    if (!pendingDelete || isDeleting) return;
+    isDeleting = true;
+    deleteConfirmBtn.disabled = true;
+    deleteCancelBtn.disabled = true;
+    deleteConfirmBtn.querySelector("span").textContent = "Deleting...";
+    const target = pendingDelete;
+    try {
+      const res = await window.AutoFlowAPI.delete(`/customers/${target.id}`);
+      const msg = res.message || `Customer '${target.label}' deleted successfully.`;
+      deleteModal.hide();
+      pendingDelete = null;
+      showAlert(msg, "success");
+      showToast("Customer Deleted", msg, "success");
+      await loadCustomers();
+    } catch (err) {
+      deleteModal.hide();
+      pendingDelete = null;
+      showAlert(err.message || "Could not delete customer.", "danger");
+    } finally {
+      isDeleting = false;
+      deleteConfirmBtn.disabled = false;
+      deleteCancelBtn.disabled = false;
+      deleteConfirmBtn.querySelector("span").textContent = "Confirm Delete";
+    }
+  });
 
   // Branch selector for admin
   const branchSel = document.getElementById("custBranchId");
@@ -38,11 +87,13 @@
             <td class="text-end text-nowrap">
               <button class="btn btn-sm btn-outline-secondary py-0 px-2 js-view" data-id="${c.id}">View</button>
               ${canWrite ? `<button class="btn btn-sm btn-outline-primary py-0 px-2 ms-1 js-edit" data-id="${c.id}">Edit</button>` : ""}
-              ${canDelete ? `<button class="btn btn-sm btn-outline-danger py-0 px-2 ms-1 js-del" data-id="${c.id}">Delete</button>` : ""}
+              ${canDelete ? `<button class="btn btn-sm btn-outline-danger py-0 px-2 ms-1 d-inline-flex align-items-center gap-1 js-del" data-id="${c.id}" data-label="${escapeHtml(`${c.full_name} (${c.phone})`)}"><i data-lucide="trash-2" style="width:13px;height:13px;"></i><span>Delete</span></button>` : ""}
             </td>
           </tr>`
         )
         .join("");
+
+      refreshIcons();
 
       document.querySelectorAll(".js-view").forEach((btn) =>
         btn.addEventListener("click", () => viewCustomer(btn.dataset.id))
@@ -51,15 +102,7 @@
         btn.addEventListener("click", () => openEdit(btn.dataset.id))
       );
       document.querySelectorAll(".js-del").forEach((btn) =>
-        btn.addEventListener("click", async () => {
-          try {
-            await window.AutoFlowAPI.delete(`/customers/${btn.dataset.id}`);
-            showToast("Customer Deleted", "Customer soft-deleted successfully.", "secondary");
-            loadCustomers();
-          } catch (err) {
-            showAlert(err.message || "Could not delete customer.");
-          }
-        })
+        btn.addEventListener("click", () => openDeleteConfirm(btn.dataset.id, btn.dataset.label))
       );
     } catch (err) {
       showAlert(err.message || "Failed to load customers.");

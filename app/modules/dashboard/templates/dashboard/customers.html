@@ -92,6 +92,32 @@
     </div>
   </div>
 </div>
+
+<!-- Customer Delete Confirmation Modal -->
+<div class="modal fade" id="custDeleteModal" tabindex="-1" aria-labelledby="custDeleteModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 id="custDeleteModalTitle" class="modal-title h6 fw-semibold text-danger d-flex align-items-center gap-2">
+          <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
+          Confirm Delete Customer
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body small">
+        <p class="mb-2">Are you sure you want to delete customer <strong id="custDeleteName"></strong>?</p>
+        <p class="text-muted mb-0">Deletion will be blocked if this customer has associated vehicles or job cards.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="custDeleteCancelBtn" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="custDeleteConfirmBtn" class="btn btn-sm btn-danger d-inline-flex align-items-center gap-1">
+          <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+          <span>Confirm Delete</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block page_js %}

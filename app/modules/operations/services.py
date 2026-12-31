@@ -21,6 +21,7 @@ from app.extensions import db
 from app.models.auth import User
 from app.models.branch import Branch
 from app.models.operations import Customer, JobCard, JobCardItem, Vehicle
+from app.models.tracking import ServiceNote, ServiceStatusLog
 
 TWO_DP = Decimal("0.01")
 LOCKED_INVOICE_STATUSES = {InvoiceStatus.PAID.value, InvoiceStatus.VOID.value}
@@ -222,19 +223,38 @@ def update_customer(user: User, customer_id: int, updates: dict[str, Any]) -> Cu
 
 def soft_delete_customer(user: User, customer_id: int) -> Customer:
     customer = get_customer_or_404(user, customer_id)
-    active_jobs = JobCard.query.filter(
-        JobCard.customer_id == customer.id,
-        ~JobCard.status.in_(TERMINAL_JOB_STATUSES),
+    vehicle_count = Vehicle.query.filter(
+        Vehicle.customer_id == customer.id,
+        Vehicle.is_deleted.is_(False),
     ).count()
-    if active_jobs > 0:
+    job_card_count = JobCard.query.filter(
+        JobCard.customer_id == customer.id,
+    ).count()
+    if vehicle_count > 0 or job_card_count > 0:
+        reasons = []
+        if vehicle_count > 0:
+            reasons.append(f"{vehicle_count} associated vehicle{'s' if vehicle_count != 1 else ''}")
+        if job_card_count > 0:
+            reasons.append(f"{job_card_count} associated job card{'s' if job_card_count != 1 else ''}")
         raise AppError(
             "CONFLICT",
-            "Cannot delete customer with active job cards.",
+            f"Cannot delete customer '{customer.full_name}' because they have {' and '.join(reasons)}.",
             409,
-            {"active_job_cards": active_jobs},
+            {"vehicles": vehicle_count, "job_cards": job_card_count},
         )
-    customer.soft_delete()
-    db.session.commit()
+    try:
+        customer.soft_delete()
+        db.session.commit()
+    except IntegrityError as exc:
+        db.session.rollback()
+        raise AppError(
+            "CONFLICT",
+            "Cannot delete customer because related records exist.",
+            409,
+        ) from exc
+    except Exception:
+        db.session.rollback()
+        raise
     return customer
 
 
@@ -380,19 +400,29 @@ def update_vehicle(user: User, vehicle_id: int, updates: dict[str, Any]) -> Vehi
 
 def soft_delete_vehicle(user: User, vehicle_id: int) -> Vehicle:
     vehicle = get_vehicle_or_404(user, vehicle_id)
-    active_jobs = JobCard.query.filter(
+    job_card_count = JobCard.query.filter(
         JobCard.vehicle_id == vehicle.id,
-        ~JobCard.status.in_(TERMINAL_JOB_STATUSES),
     ).count()
-    if active_jobs > 0:
+    if job_card_count > 0:
         raise AppError(
             "CONFLICT",
-            "Cannot delete vehicle with active job cards.",
+            f"Cannot delete vehicle '{vehicle.registration_no}' because it is linked to {job_card_count} existing job card{'s' if job_card_count != 1 else ''}.",
             409,
-            {"active_job_cards": active_jobs},
+            {"job_cards": job_card_count},
         )
-    vehicle.soft_delete()
-    db.session.commit()
+    try:
+        vehicle.soft_delete()
+        db.session.commit()
+    except IntegrityError as exc:
+        db.session.rollback()
+        raise AppError(
+            "CONFLICT",
+            "Cannot delete vehicle because related records exist.",
+            409,
+        ) from exc
+    except Exception:
+        db.session.rollback()
+        raise
     return vehicle
 
 
@@ -540,6 +570,50 @@ def update_job_card(user: User, job_card_id: int, updates: dict[str, Any]) -> Jo
     }
     tracking_events.emit_job_card_updated(job_card.id, job_card.branch_id, safe_changes)
     return job_card
+
+
+def delete_job_card(user: User, job_card_id: int) -> dict[str, Any]:
+    """Delete a job card only when it has no Billing or Tracking records attached."""
+    job_card = get_job_card_for_user(user, job_card_id)
+
+    if job_card.invoice is not None:
+        raise AppError(
+            "CONFLICT",
+            f"Cannot delete job card '{job_card.job_number}' because it is linked to invoice '{job_card.invoice.invoice_number}'.",
+            409,
+            {"invoice_id": job_card.invoice.id, "invoice_number": job_card.invoice.invoice_number},
+        )
+
+    status_log_count = ServiceStatusLog.query.filter_by(job_card_id=job_card.id).count()
+    note_count = ServiceNote.query.filter_by(job_card_id=job_card.id).count()
+    if status_log_count > 0 or note_count > 0:
+        reasons = []
+        if status_log_count > 0:
+            reasons.append(f"{status_log_count} status log{'s' if status_log_count != 1 else ''}")
+        if note_count > 0:
+            reasons.append(f"{note_count} service note{'s' if note_count != 1 else ''}")
+        raise AppError(
+            "CONFLICT",
+            f"Cannot delete job card '{job_card.job_number}' because it has tracking history ({' and '.join(reasons)}).",
+            409,
+            {"status_logs": status_log_count, "notes": note_count},
+        )
+
+    summary = {"id": job_card.id, "job_number": job_card.job_number}
+    try:
+        db.session.delete(job_card)
+        db.session.commit()
+    except IntegrityError as exc:
+        db.session.rollback()
+        raise AppError(
+            "CONFLICT",
+            f"Cannot delete job card '{job_card.job_number}' because related records exist.",
+            409,
+        ) from exc
+    except Exception:
+        db.session.rollback()
+        raise
+    return summary
 
 
 # ---------------------------------------------------------------------------
